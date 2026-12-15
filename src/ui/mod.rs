@@ -27,6 +27,14 @@ pub fn draw(app: &mut App, root: &mut egui::Ui) {
         app.update_status = Some(r);
         app.checking = false;
     }
+    let install = app.install_slot.lock().ok().and_then(|mut g| g.take());
+    if let Some(msg) = install {
+        app.downloading = false;
+        if msg.is_empty() {
+            std::process::exit(0); // the freshly installed copy is already running
+        }
+        app.install_error = Some(msg);
+    }
 }
 
 fn header(ui: &mut egui::Ui, app: &mut App, running: bool) {
@@ -46,7 +54,14 @@ fn header(ui: &mut egui::Ui, app: &mut App, running: bool) {
         }
         ui.add_space(6.0);
         ui.vertical(|ui| {
-            ui.label(egui::RichText::new(crate::APP_NAME).size(21.0).strong().color(pal.text));
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(crate::APP_NAME).size(21.0).strong().color(pal.text));
+                ui.label(
+                    egui::RichText::new(format!("v{}", crate::update::VERSION))
+                        .size(11.0)
+                        .color(pal.muted),
+                );
+            });
             ui.label(egui::RichText::new(i18n::t("app.subtitle")).size(11.0).color(pal.muted));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
@@ -58,6 +73,7 @@ fn header(ui: &mut egui::Ui, app: &mut App, running: bool) {
             } else {
                 let b = egui::Button::new(egui::RichText::new("⚙").size(16.0).color(pal.muted)).frame(false);
                 if ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(i18n::t("btn.settings")).clicked() {
+                    app.refresh_devices();
                     app.view = View::Settings;
                 }
             }

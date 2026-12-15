@@ -13,7 +13,6 @@
   "status.audio.sub": "No pulse sent — your sound is left untouched",
   "status.idle.title": "Watching for silence",
   "status.idle.sub": "Next pulse in {next} · silence so far {elapsed}",
-  "chip.input": "Voicemeeter Input",
   "chip.monitor": "B1 monitor",
   "log.title": "Recent events",
   "footer.hint": "Closing shrinks it to the tray; it keeps running in the background.",
@@ -66,5 +65,15 @@
   "ago.now": "now",
   "ago.sec": "{n} s ago",
   "ago.min": "{n} min ago",
-  "ago.hour": "{n} h ago"
+  "ago.hour": "{n} h ago",
+  "sec.output": "OUTPUT DEVICE",
+  "output.target": "Target audio device",
+  "output.default": "System default",
+  "output.hint": "The wake-up pulse is sent to this device. When 'System default' is selected, the current Windows default output is used.",
+  "chip.output": "Target device",
+  "about.update_now": "Download and install (v{v})",
+  "about.downloading": "Downloading and installing…",
+  "about.install_fail": "Install failed: {e}",
+  "system.open_config": "Open settings folder",
+  "about.update_note": "When an update is downloaded, the app replaces itself and restarts; your settings are kept."
 }

@@ -1,4 +1,4 @@
-//! Settings screen: timing, signal, system (auto-start + language) and the About card.
+//! Settings screen: timing, signal, output device, system and the About card.
 use std::sync::atomic::Ordering;
 
 use eframe::egui;
@@ -14,6 +14,11 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
     let mut dirty = false;
     let mut autostart = app.autostart;
     let mut lang_change: Option<&'static str> = None;
+    let devices = app.devices.clone();
+    let status = app.update_status.clone();
+    let install_error = app.install_error.clone();
+    let downloading = app.downloading;
+    let checking = app.checking;
 
     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         ui.label(egui::RichText::new(i18n::t("settings.title")).size(15.0).strong().color(pal.text));
@@ -49,6 +54,31 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
 
         ui.add_space(8.0);
 
+        // ---- output device ----
+        card(ui, pal.border, |ui| {
+            section(ui, "sec.output");
+            let cur = app.cfg.device.clone();
+            let sel = if cur.is_empty() { i18n::t("output.default") } else { cur.clone() };
+            egui::ComboBox::from_id_salt("device")
+                .width((ui.available_width() - 8.0).max(120.0))
+                .selected_text(egui::RichText::new(sel).size(12.5))
+                .show_ui(ui, |ui| {
+                    if ui.selectable_label(cur.is_empty(), i18n::t("output.default")).clicked() && !cur.is_empty() {
+                        app.cfg.device.clear();
+                        dirty = true;
+                    }
+                    for d in &devices {
+                        if ui.selectable_label(cur == *d, d.as_str()).clicked() && cur != *d {
+                            app.cfg.device = d.clone();
+                            dirty = true;
+                        }
+                    }
+                });
+            hint(ui, &i18n::t("output.hint"));
+        });
+
+        ui.add_space(8.0);
+
         card(ui, pal.border, |ui| {
             section(ui, "sec.system");
             let cb = egui::RichText::new(i18n::t("system.autostart")).size(13.0).color(pal.text);
@@ -71,6 +101,13 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         });
                 });
             });
+            ui.add_space(8.0);
+            let b = egui::Button::new(egui::RichText::new(i18n::t("system.open_config")).size(12.0).color(pal.text))
+                .fill(pal.chip)
+                .corner_radius(8);
+            if ui.add(b).clicked() {
+                platform::reveal_settings_dir();
+            }
         });
 
         ui.add_space(8.0);
@@ -96,19 +133,29 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
             });
             ui.label(egui::RichText::new(i18n::t("about.license")).size(11.0).color(pal.muted));
             ui.add_space(8.0);
-            let label = if app.checking { i18n::t("about.checking") } else { i18n::t("about.check") };
+            let label = if checking { i18n::t("about.checking") } else { i18n::t("about.check") };
             let btn = egui::Button::new(egui::RichText::new(label).size(12.0).color(pal.text)).fill(pal.chip).corner_radius(8);
-            if ui.add_enabled(!app.checking, btn).clicked() {
+            if ui.add_enabled(!checking, btn).clicked() {
                 app.start_update_check(&ctx);
             }
-            if let Some(st) = &app.update_status {
+            if let Some(st) = &status {
                 match st {
                     update::Status::UpToDate(v) => hint(ui, &i18n::tf("about.up_to_date", &[("v", v)])),
-                    update::Status::Newer(v, url) => {
-                        ui.hyperlink_to(egui::RichText::new(i18n::tf("about.newer", &[("v", v)])).size(11.5).color(pal.focus), url);
+                    update::Status::Newer { version, page, asset } => {
+                        ui.hyperlink_to(egui::RichText::new(i18n::tf("about.newer", &[("v", version)])).size(11.5).color(pal.focus), page);
+                        ui.add_space(4.0);
+                        let label = if downloading { i18n::t("about.downloading") } else { i18n::tf("about.update_now", &[("v", version)]) };
+                        let b = egui::Button::new(egui::RichText::new(label).size(12.5).strong().color(pal.bg)).fill(pal.accent).corner_radius(8);
+                        if ui.add_enabled(!downloading, b).clicked() {
+                            app.start_update_install(&ctx, asset);
+                        }
+                        hint(ui, &i18n::t("about.update_note"));
                     }
                     update::Status::Failed(e) => hint(ui, &i18n::tf("about.fail", &[("e", e)])),
                 }
+            }
+            if let Some(err) = &install_error {
+                hint(ui, &i18n::tf("about.install_fail", &[("e", err)]));
             }
         });
 

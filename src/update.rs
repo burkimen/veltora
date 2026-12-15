@@ -1,13 +1,14 @@
-//! GitHub Releases based update check (uses the bundled Windows curl, no console window).
+//! GitHub Releases based update check, silent download and self-install.
 use std::os::windows::process::CommandExt;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const REPO: &str = "burkimen/veltora";
 
+#[derive(Clone)]
 pub enum Status {
     UpToDate(String),
-    Newer(String, String),
+    Newer { version: String, page: String, asset: String },
     Failed(String),
 }
 
@@ -52,11 +53,53 @@ pub fn check() -> Status {
         return Status::Failed(String::from_utf8_lossy(&out.stderr).trim().to_string());
     }
     let body = String::from_utf8_lossy(&out.stdout).to_string();
-    match (field(&body, "tag_name"), field(&body, "html_url")) {
-        (Some(tag), Some(url)) => {
+    let (tag, page, asset) = (
+        field(&body, "tag_name"),
+        field(&body, "html_url"),
+        field(&body, "browser_download_url"),
+    );
+    match (tag, page, asset) {
+        (Some(tag), Some(page), Some(asset)) => {
             let latest = tag.trim_start_matches('v').to_string();
-            if newer(&latest, VERSION) { Status::Newer(latest, url) } else { Status::UpToDate(latest) }
+            if newer(&latest, VERSION) {
+                Status::Newer { version: latest, page, asset }
+            } else {
+                Status::UpToDate(latest)
+            }
         }
         _ => Status::Failed(String::from("no release")),
     }
+}
+
+/// Downloads the new executable to `dest` (silently, via the bundled curl).
+pub fn download(url: &str, dest: &std::path::Path) -> Result<(), String> {
+    let out = std::process::Command::new("curl")
+        .args(["-sS", "-L", "-m", "180", "-H", "User-Agent: Veltora", "-o"])
+        .arg(dest)
+        .arg(url)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+    }
+    let len = std::fs::metadata(dest).map(|m| m.len()).unwrap_or(0);
+    if len < 1_000_000 {
+        return Err(format!("downloaded file too small ({len} bytes)"));
+    }
+    Ok(())
+}
+
+/// Swaps the running executable with `new_exe`, starts the new copy hidden and returns.
+pub fn install_and_restart(new_exe: &std::path::Path) -> Result<(), String> {
+    let cur = std::env::current_exe().map_err(|e| e.to_string())?;
+    let old = cur.with_file_name("veltora.old.exe");
+    if old.exists() { let _ = std::fs::remove_file(&old); }
+    std::fs::rename(&cur, &old).map_err(|e| e.to_string())?;
+    if let Err(e) = std::fs::copy(new_exe, &cur) {
+        let _ = std::fs::rename(&old, &cur);
+        return Err(e.to_string());
+    }
+    std::process::Command::new(&cur).arg("--hidden").spawn().map_err(|e| e.to_string())?;
+    Ok(())
 }

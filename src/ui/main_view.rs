@@ -59,7 +59,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App, running: bool) {
         );
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            chip(ui, &i18n::t("chip.input"), out_ok);
+            chip(ui, &i18n::t("chip.output"), out_ok);
             chip(ui, &i18n::t("chip.monitor"), mon_ok);
         });
     });

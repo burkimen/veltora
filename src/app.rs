@@ -27,6 +27,10 @@ pub struct App {
     pub update_status: Option<update::Status>,
     pub checking: bool,
     pub update_slot: Arc<Mutex<Option<update::Status>>>,
+    pub downloading: bool,
+    pub install_error: Option<String>,
+    pub install_slot: Arc<Mutex<Option<String>>>,
+    pub devices: Vec<String>,
     pub tray: TrayIcon,
     pub toggle_item: MenuItem,
 }
@@ -51,6 +55,7 @@ impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, start_hidden: bool) -> Self {
         theme::apply(&cc.egui_ctx);
         let cfg = load_config().unwrap_or_default();
+        save_config(&cfg);
         i18n::set_lang(&cfg.lang);
         let shared = Arc::new(Shared::new(&cfg));
         audio::spawn(shared.clone());
@@ -70,6 +75,10 @@ impl App {
             update_status: None,
             checking: false,
             update_slot: Arc::new(Mutex::new(None)),
+            downloading: false,
+            install_error: None,
+            install_slot: Arc::new(Mutex::new(None)),
+            devices: audio::list_output_devices(),
             tray: parts.tray,
             toggle_item: parts.toggle_item,
         }
@@ -77,6 +86,29 @@ impl App {
 
     pub fn save_cfg(&self) {
         save_config(&self.cfg);
+    }
+
+    pub fn refresh_devices(&mut self) {
+        self.devices = audio::list_output_devices();
+    }
+
+    /// Downloads the release asset, replaces the running executable and restarts the app.
+    pub fn start_update_install(&mut self, ctx: &egui::Context, asset_url: &str) {
+        if self.downloading { return; }
+        self.downloading = true;
+        self.install_error = None;
+        let slot = self.install_slot.clone();
+        let ctx = ctx.clone();
+        let url = asset_url.to_string();
+        std::thread::spawn(move || {
+            let dir = logger::dir().unwrap_or_else(std::env::temp_dir);
+            let _ = std::fs::create_dir_all(&dir);
+            let dest = dir.join("veltora-update.exe");
+            let res = update::download(&url, &dest).and_then(|_| update::install_and_restart(&dest));
+            let msg = match res { Ok(()) => String::new(), Err(e) => e };
+            if let Ok(mut g) = slot.lock() { *g = Some(msg); }
+            ctx.request_repaint();
+        });
     }
 
     pub fn start_update_check(&mut self, ctx: &egui::Context) {

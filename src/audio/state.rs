@@ -23,11 +23,12 @@ pub struct Settings {
     pub amp: f32,
     pub freq: f32,
     pub lang: String,
+    pub device: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { running: true, idle_secs: 180, burst_secs: 5.0, amp: 0.05, freq: 22050.0, lang: "tr".into() }
+        Self { running: true, idle_secs: 180, burst_secs: 5.0, amp: 0.05, freq: 22050.0, lang: "tr".into(), device: String::new() }
     }
 }
 
@@ -46,6 +47,8 @@ pub struct Shared {
     pub out_ok: AtomicBool,
     pub mon_ok: AtomicBool,
     pub stream_err: AtomicBool,
+    pub reload: AtomicBool,
+    pub device: Mutex<String>,
     pub log: Mutex<VecDeque<(u64, String)>>,
 }
 
@@ -66,6 +69,8 @@ impl Shared {
             out_ok: AtomicBool::new(false),
             mon_ok: AtomicBool::new(false),
             stream_err: AtomicBool::new(false),
+            reload: AtomicBool::new(false),
+            device: Mutex::new(s.device.clone()),
             log: Mutex::new(VecDeque::new()),
         }
     }
@@ -90,6 +95,16 @@ impl Shared {
         self.burst_ms.store((s.burst_secs.max(0.2) * 1000.0) as u64, Ordering::Relaxed);
         self.amp_bits.store(s.amp.to_bits(), Ordering::Relaxed);
         self.freq_bits.store(s.freq.to_bits(), Ordering::Relaxed);
+        if let Ok(mut d) = self.device.lock() {
+            if *d != s.device {
+                *d = s.device.clone();
+                self.reload.store(true, Ordering::SeqCst);
+            }
+        }
+    }
+
+    pub fn target_device(&self) -> String {
+        self.device.lock().map(|d| d.clone()).unwrap_or_default()
     }
 
     pub fn peak(&self) -> f32 {

@@ -13,7 +13,6 @@
   "status.audio.sub": "Ton gönderilmiyor — sesine karışılmıyor",
   "status.idle.title": "Sessizlik izleniyor",
   "status.idle.sub": "Sonraki patlamaya {next} · geçen sessizlik {elapsed}",
-  "chip.input": "Voicemeeter Input",
   "chip.monitor": "B1 izleme",
   "log.title": "Son olaylar",
   "footer.hint": "Kapatınca tepsiye küçülür, arka planda çalışmaya devam eder.",
@@ -66,5 +65,15 @@
   "ago.now": "şimdi",
   "ago.sec": "{n} sn önce",
   "ago.min": "{n} dk önce",
-  "ago.hour": "{n} sa önce"
+  "ago.hour": "{n} sa önce",
+  "sec.output": "ÇIKIŞ AYGITI",
+  "output.target": "Hedef ses aygıtı",
+  "output.default": "Sistem varsayılanı",
+  "output.hint": "Uyandırma sinyali bu aygıta gönderilir. 'Sistem varsayılanı' seçiliyse Windows'un o anki varsayılan çıkışı kullanılır.",
+  "chip.output": "Hedef aygıt",
+  "about.update_now": "İndir ve kur (v{v})",
+  "about.downloading": "İndiriliyor ve kuruluyor…",
+  "about.install_fail": "Kurulamadı: {e}",
+  "system.open_config": "Ayar klasörünü aç",
+  "about.update_note": "Güncelleme indirildiğinde uygulama kendini yenisiyle değiştirip yeniden başlar; ayarların korunur."
 }

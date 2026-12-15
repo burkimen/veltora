@@ -42,6 +42,20 @@ pub fn set_app_id() {
     use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
     let id: Vec<u16> = "BurakSaglik.Veltora\0".encode_utf16().collect();
     unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()); }
+    // display name + icon for that AppUserModelId (taskbar right-click menu title)
+    let key = r"HKCU\Software\Classes\AppUserModelId\BurakSaglik.Veltora";
+    let _ = Command::new("reg").args(["add", key, "/v", "DisplayName", "/t", "REG_SZ", "/d", APP_NAME, "/f"])
+        .creation_flags(CREATE_NO_WINDOW).output();
+    let icon = format!("{},0", exe_path());
+    let _ = Command::new("reg").args(["add", key, "/v", "IconResource", "/t", "REG_SZ", "/d", &icon, "/f"])
+        .creation_flags(CREATE_NO_WINDOW).output();
+}
+
+pub fn reveal_settings_dir() {
+    if let Some(d) = crate::logger::dir() {
+        let _ = std::fs::create_dir_all(&d);
+        let _ = Command::new("explorer").arg(d).spawn();
+    }
 }
 
 pub fn find_window() -> isize { api::find(APP_NAME) }
