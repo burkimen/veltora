@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 $repo = "burkimen/veltora"
 $api = "https://api.github.com/repos/$repo/releases/latest"
 $rel = Invoke-RestMethod -Uri $api -Headers @{ "User-Agent" = "veltora-installer" }
-$asset = $rel.assets | Where-Object { $_.name -like "*windows*" } | Select-Object -First 1
+$asset = $rel.assets | Where-Object { $_.name -like "*.exe" } | Select-Object -First 1
 if (-not $asset) { throw "No Windows release asset found." }
 $dir = Join-Path $env:LOCALAPPDATA "Programs\Veltora"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
