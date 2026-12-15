@@ -31,6 +31,7 @@ pub struct App {
     pub install_error: Option<String>,
     pub install_slot: Arc<Mutex<Option<String>>>,
     pub devices: Vec<String>,
+    pub devices_mon: Vec<String>,
     pub tray: TrayIcon,
     pub toggle_item: MenuItem,
 }
@@ -79,6 +80,7 @@ impl App {
             install_error: None,
             install_slot: Arc::new(Mutex::new(None)),
             devices: audio::list_output_devices(),
+            devices_mon: audio::list_input_devices(),
             tray: parts.tray,
             toggle_item: parts.toggle_item,
         }
@@ -90,6 +92,7 @@ impl App {
 
     pub fn refresh_devices(&mut self) {
         self.devices = audio::list_output_devices();
+        self.devices_mon = audio::list_input_devices();
     }
 
     /// Downloads the release asset, replaces the running executable and restarts the app.

@@ -12,14 +12,23 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 
 use crate::i18n;
 
-pub const OUT_KEY: &str = "voicemeeter input";
-pub const MON_KEY: &str = "voicemeeter out b1";
-
 /// Sorted, de-duplicated list of output (render) device names for the settings dropdown.
 pub fn list_output_devices() -> Vec<String> {
     let host = cpal::default_host();
     let mut v: Vec<String> = host
         .output_devices()
+        .map(|it| it.filter_map(|d| d.description().ok().map(|x| x.name().to_string())).collect())
+        .unwrap_or_default();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// Sorted, de-duplicated list of capture (input) device names for the monitor dropdown.
+pub fn list_input_devices() -> Vec<String> {
+    let host = cpal::default_host();
+    let mut v: Vec<String> = host
+        .input_devices()
         .map(|it| it.filter_map(|d| d.description().ok().map(|x| x.name().to_string())).collect())
         .unwrap_or_default();
     v.sort();
@@ -59,8 +68,7 @@ fn worker(sh: Arc<Shared>) {
         let host = cpal::default_host();
         let want = sh.target_device();
         let chosen = if want.is_empty() {
-            // "system default": prefer the mixer's virtual input when present, else the OS default
-            find_device(&host, true, OUT_KEY).or_else(|| host.default_output_device())
+            host.default_output_device()
         } else {
             find_device(&host, true, &want.to_lowercase()).or_else(|| host.default_output_device())
         };
@@ -70,7 +78,6 @@ fn worker(sh: Arc<Shared>) {
             std::thread::sleep(Duration::from_secs(2));
             continue;
         };
-        let out_name = out_dev.description().map(|d| d.name().to_lowercase()).unwrap_or_default();
         let out = match streams::build_out(&out_dev, sh.clone()) {
             Ok(s) => s,
             Err(e) => {
@@ -80,17 +87,22 @@ fn worker(sh: Arc<Shared>) {
                 continue;
             }
         };
-        // activity monitoring only exists when the mixer exposes its virtual capture endpoint
-        let mon = if out_name.contains("voicemeeter input") {
-            find_device(&host, false, MON_KEY).and_then(|d| streams::build_mon(&d, sh.clone()).ok())
-        } else {
+        // activity monitor: user-selected capture device; empty = timer mode
+        let want_mon = sh.target_monitor();
+        let mon = if want_mon.is_empty() {
             None
+        } else {
+            find_device(&host, false, &want_mon.to_lowercase()).and_then(|d| streams::build_mon(&d, sh.clone()).ok())
         };
         let ok_out = out.play().is_ok();
         if let Some(m) = &mon { let _ = m.play(); }
         sh.out_ok.store(ok_out, Ordering::Relaxed);
         sh.mon_ok.store(mon.is_some(), Ordering::Relaxed);
-        sh.log_key(if mon.is_some() { "log.open_mon" } else { "log.open_nomon" });
+        if mon.is_some() {
+            sh.log(i18n::tf("log.open_mon", &[("name", &want_mon)]));
+        } else {
+            sh.log_key("log.open_nomon");
+        }
 
         loop {
             std::thread::sleep(Duration::from_millis(250));

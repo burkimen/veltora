@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -9,6 +9,10 @@ use crate::{i18n, logger};
 
 pub const THRESH: f32 = 0.003;
 const LOG_CAP: usize = 140;
+
+pub fn profile_code(profile: &str) -> u8 {
+    match profile { "dual" => 1, "low" => 2, _ => 0 }
+}
 
 pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64
@@ -24,11 +28,13 @@ pub struct Settings {
     pub freq: f32,
     pub lang: String,
     pub device: String,
+    pub monitor: String,
+    pub profile: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { running: true, idle_secs: 180, burst_secs: 5.0, amp: 0.05, freq: 22050.0, lang: "tr".into(), device: String::new() }
+        Self { running: true, idle_secs: 180, burst_secs: 5.0, amp: 0.05, freq: 22050.0, lang: "tr".into(), device: String::new(), monitor: String::new(), profile: "ultra".into() }
     }
 }
 
@@ -49,6 +55,8 @@ pub struct Shared {
     pub stream_err: AtomicBool,
     pub reload: AtomicBool,
     pub device: Mutex<String>,
+    pub monitor: Mutex<String>,
+    pub profile_code: AtomicU8,
     pub log: Mutex<VecDeque<(u64, String)>>,
 }
 
@@ -71,6 +79,8 @@ impl Shared {
             stream_err: AtomicBool::new(false),
             reload: AtomicBool::new(false),
             device: Mutex::new(s.device.clone()),
+            monitor: Mutex::new(s.monitor.clone()),
+            profile_code: AtomicU8::new(profile_code(&s.profile)),
             log: Mutex::new(VecDeque::new()),
         }
     }
@@ -95,16 +105,23 @@ impl Shared {
         self.burst_ms.store((s.burst_secs.max(0.2) * 1000.0) as u64, Ordering::Relaxed);
         self.amp_bits.store(s.amp.to_bits(), Ordering::Relaxed);
         self.freq_bits.store(s.freq.to_bits(), Ordering::Relaxed);
+        let mut changed = false;
         if let Ok(mut d) = self.device.lock() {
-            if *d != s.device {
-                *d = s.device.clone();
-                self.reload.store(true, Ordering::SeqCst);
-            }
+            if *d != s.device { *d = s.device.clone(); changed = true; }
         }
+        if let Ok(mut m) = self.monitor.lock() {
+            if *m != s.monitor { *m = s.monitor.clone(); changed = true; }
+        }
+        if changed { self.reload.store(true, Ordering::SeqCst); }
+        self.profile_code.store(profile_code(&s.profile), Ordering::Relaxed);
     }
 
     pub fn target_device(&self) -> String {
         self.device.lock().map(|d| d.clone()).unwrap_or_default()
+    }
+
+    pub fn target_monitor(&self) -> String {
+        self.monitor.lock().map(|m| m.clone()).unwrap_or_default()
     }
 
     pub fn peak(&self) -> f32 {

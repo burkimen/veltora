@@ -27,7 +27,8 @@ where
 {
     let sr = cfg.sample_rate as f32;
     let ch = cfg.channels as usize;
-    let mut phase: f32 = 0.0;
+    let mut phase_u: f32 = 0.0;
+    let mut phase_b: f32 = 0.0;
     let s2 = sh.clone();
     dev.build_output_stream::<T, _, _>(
         cfg,
@@ -58,13 +59,22 @@ where
 
             if now < end {
                 let amp = f32::from_bits(s2.amp_bits.load(Ordering::Relaxed));
+                let prof = s2.profile_code.load(Ordering::Relaxed);
                 let mut freq = f32::from_bits(s2.freq_bits.load(Ordering::Relaxed));
                 if freq > sr * 0.47 { freq = sr * 0.45; }
-                let inc = std::f32::consts::TAU * freq / sr;
+                let inc_u = std::f32::consts::TAU * freq / sr;
+                let inc_b = std::f32::consts::TAU * 45.0 / sr;
                 for frame in data.chunks_mut(ch) {
-                    phase += inc;
-                    if phase > std::f32::consts::TAU { phase -= std::f32::consts::TAU; }
-                    let v: T = T::from_sample(amp * phase.sin());
+                    phase_u += inc_u;
+                    if phase_u > std::f32::consts::TAU { phase_u -= std::f32::consts::TAU; }
+                    phase_b += inc_b;
+                    if phase_b > std::f32::consts::TAU { phase_b -= std::f32::consts::TAU; }
+                    let s = match prof {
+                        0 => amp * phase_u.sin(),
+                        1 => amp * (0.85 * phase_u.sin() + 0.65 * phase_b.sin()),
+                        _ => amp * phase_b.sin(),
+                    };
+                    let v: T = T::from_sample(s);
                     for x in frame.iter_mut() { *x = v; }
                 }
             } else {

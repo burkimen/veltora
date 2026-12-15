@@ -15,6 +15,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
     let mut autostart = app.autostart;
     let mut lang_change: Option<&'static str> = None;
     let devices = app.devices.clone();
+    let devices_mon = app.devices_mon.clone();
     let status = app.update_status.clone();
     let install_error = app.install_error.clone();
     let downloading = app.downloading;
@@ -49,7 +50,28 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                 app.cfg.amp = 10f32.powf(db / 20.0);
                 dirty = true;
             }
+            ui.add_space(4.0);
+            let cur_prof = app.cfg.profile.clone();
+            let prof_label = match cur_prof.as_str() {
+                "dual" => i18n::t("profile.dual"),
+                "low" => i18n::t("profile.low"),
+                _ => i18n::t("profile.ultra"),
+            };
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(i18n::t("signal.profile")).size(12.5).color(pal.text));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    egui::ComboBox::from_id_salt("profile").selected_text(prof_label).show_ui(ui, |ui| {
+                        for (code, key) in [("ultra", "profile.ultra"), ("dual", "profile.dual"), ("low", "profile.low")] {
+                            if ui.selectable_label(cur_prof == code, i18n::t(key)).clicked() && cur_prof != code {
+                                app.cfg.profile = code.to_string();
+                                dirty = true;
+                            }
+                        }
+                    });
+                });
+            });
             hint(ui, &i18n::t("signal.hint"));
+            hint(ui, &i18n::t("signal.profile_hint"));
         });
 
         ui.add_space(8.0);
@@ -75,6 +97,31 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                     }
                 });
             hint(ui, &i18n::t("output.hint"));
+        });
+
+        ui.add_space(8.0);
+
+        // ---- activity monitor device ----
+        card(ui, pal.border, |ui| {
+            section(ui, "sec.monitor");
+            let cur = app.cfg.monitor.clone();
+            let sel = if cur.is_empty() { i18n::t("monitor.none") } else { cur.clone() };
+            egui::ComboBox::from_id_salt("monitor")
+                .width((ui.available_width() - 8.0).max(120.0))
+                .selected_text(egui::RichText::new(sel).size(12.5))
+                .show_ui(ui, |ui| {
+                    if ui.selectable_label(cur.is_empty(), i18n::t("monitor.none")).clicked() && !cur.is_empty() {
+                        app.cfg.monitor.clear();
+                        dirty = true;
+                    }
+                    for d in &devices_mon {
+                        if ui.selectable_label(cur == *d, d.as_str()).clicked() && cur != *d {
+                            app.cfg.monitor = d.clone();
+                            dirty = true;
+                        }
+                    }
+                });
+            hint(ui, &i18n::t("monitor.hint"));
         });
 
         ui.add_space(8.0);

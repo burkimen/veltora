@@ -1,6 +1,6 @@
 [package]
 name = "veltora"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 description = "Keeps audio devices (speakers, soundbars, headsets) awake by sending inaudible ultrasonic pulses during silence"
 authors = ["Burak Saglik <burkimen@users.noreply.github.com>"]

@@ -21,7 +21,13 @@ fn main() -> eframe::Result {
     platform::set_app_id();
     theme::init();
     i18n::init();
-    let start_hidden = std::env::args().any(|a| a == "--hidden" || a == "--gizli");
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--list-devices") {
+        for n in audio::list_output_devices() { println!("out|{n}"); }
+        for n in audio::list_input_devices() { println!("in|{n}"); }
+        return Ok(());
+    }
+    let start_hidden = args.iter().any(|a| a == "--hidden" || a == "--gizli");
     let rgba = icon::rgba(true);
     let size = icon::SIZE;
     let options = eframe::NativeOptions {

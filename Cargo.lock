@@ -3998,7 +3998,7 @@ dependencies = [
 
 [[package]]
 name = "veltora"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "cpal",
  "eframe",
