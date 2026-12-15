@@ -1,0 +1,12 @@
+{
+  "bg": "#0d1016",
+  "card": "#161b23",
+  "chip": "#1e2531",
+  "border": "#28313e",
+  "text": "#e8eef6",
+  "muted": "#8a94a3",
+  "accent": "#3edc85",
+  "warn": "#ffb020",
+  "focus": "#6ea8fe",
+  "bg_input": "#10141a"
+}
