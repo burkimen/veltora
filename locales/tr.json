@@ -31,7 +31,7 @@
   "system.autostart_hint": "Oturum açıldığında tepsiye küçülmüş olarak, sessizce başlar ( --hidden ).",
   "system.lang": "Dil",
   "about.version": "Sürüm {v}",
-  "about.body1": "Bilgisayarınız sessiz kaldığında bir süre sonra uykuya geçen ya da kapanan kablosuz ses aygıtlarını (USB alıcılı kulaklık, hoparlör, soundbar) uyanık tutar.",
+  "about.body1": "Bilgisayarınız sessiz kaldığında bir süre sonra uykuya geçen ya da kapanan ses aygıtlarını (hoparlör, soundbar, kulaklık) uyanık tutar. Bağlantı türü (AUX, USB, kablosuz) fark etmez.",
   "about.body2": "Nasıl çalışır: Ses çalarken hiçbir şey göndermez. Sessizlik ayarlanan eşiği aştığında sanal ses mikserinin giriş hattına birkaç saniyelik, insan kulağının duyamadığı 22 kHz'lik ultrasonik bir tınlama bırakır. Bu sinyal mikserin etkin çıkışlarına dağılır ve bağlı aygıtların uyku sayaçları sıfırlanır. Zamanın yalnızca küçük bir bölümünde çalıştığı için pil ömrüne etkisi ihmal edilebilir.",
   "about.body3": "Voicemeeter gibi sanal ses mikserleriyle çalışır: giriş hattına bırakılan kısa tınlama mikserin etkin çıkışlarına, dolayısıyla o çıkışlara bağlı tüm aygıtlara ulaşır. Mikserin kendi ayarlarına dokunmaz.",
   "about.license": "Açık kaynak · MIT lisansı",

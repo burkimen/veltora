@@ -31,7 +31,7 @@
   "system.autostart_hint": "Starts silently minimised to the tray at sign-in ( --hidden ).",
   "system.lang": "Language",
   "about.version": "Version {v}",
-  "about.body1": "Keeps wireless audio devices — USB-dongle headsets, speakers, soundbars — awake when your computer goes quiet and they would otherwise fall asleep or power off.",
+  "about.body1": "Keeps your audio devices — speakers, soundbars, headsets — awake when your computer goes quiet and they would otherwise fall asleep or power off, no matter how they are connected (AUX, USB, wireless).",
   "about.body2": "How it works: it sends nothing while audio is playing. When silence passes the configured threshold, it drops a few seconds of an inaudible 22 kHz ultrasonic tone into the virtual mixer's input line. The signal fans out to the mixer's active outputs and resets the sleep timers of every connected device. It runs only for a small fraction of the time, so the impact on battery life is negligible.",
   "about.body3": "Works with virtual audio mixers such as Voicemeeter: the short tone left on the input line reaches the mixer's active outputs and therefore every device attached to them. It never touches the mixer's own settings.",
   "about.license": "Open source · MIT license",

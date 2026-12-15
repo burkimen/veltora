@@ -1,6 +1,9 @@
 //! Windows integration: window show/hide and the HKCU Run auto-start entry.
+use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::sync::atomic::AtomicIsize;
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 use crate::APP_NAME;
 
@@ -34,6 +37,13 @@ mod api {
     }
 }
 
+/// Gives the process a stable identity so the taskbar shows "Veltora" with its own icon.
+pub fn set_app_id() {
+    use windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+    let id: Vec<u16> = "BurakSaglik.Veltora\0".encode_utf16().collect();
+    unsafe { SetCurrentProcessExplicitAppUserModelID(id.as_ptr()); }
+}
+
 pub fn find_window() -> isize { api::find(APP_NAME) }
 pub fn show_window(h: isize) { api::show(h); }
 pub fn hide_window(h: isize) { api::hide(h); }
@@ -43,17 +53,17 @@ fn exe_path() -> String {
 }
 
 pub fn autostart_enabled() -> bool {
-    Command::new("reg").args(["query", RUN_KEY, "/v", APP_NAME]).output().map(|o| o.status.success()).unwrap_or(false)
+    Command::new("reg").args(["query", RUN_KEY, "/v", APP_NAME]).creation_flags(CREATE_NO_WINDOW).output().map(|o| o.status.success()).unwrap_or(false)
 }
 
 pub fn set_autostart(on: bool) -> bool {
     let ok = if on {
         let val = format!("\"{}\" --hidden", exe_path());
         Command::new("reg").args(["add", RUN_KEY, "/v", APP_NAME, "/t", "REG_SZ", "/d", &val, "/f"])
-            .output().map(|o| o.status.success()).unwrap_or(false)
+            .creation_flags(CREATE_NO_WINDOW).output().map(|o| o.status.success()).unwrap_or(false)
     } else {
         Command::new("reg").args(["delete", RUN_KEY, "/v", APP_NAME, "/f"])
-            .output().map(|o| o.status.success()).unwrap_or(false)
+            .creation_flags(CREATE_NO_WINDOW).output().map(|o| o.status.success()).unwrap_or(false)
     };
     ok
 }

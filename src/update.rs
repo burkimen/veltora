@@ -1,4 +1,7 @@
-//! GitHub Releases based update check (uses the bundled Windows curl).
+//! GitHub Releases based update check (uses the bundled Windows curl, no console window).
+use std::os::windows::process::CommandExt;
+
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const REPO: &str = "burkimen/veltora";
 
@@ -39,6 +42,7 @@ pub fn check() -> Status {
     let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
     let out = std::process::Command::new("curl")
         .args(["-sS", "-m", "8", "-H", "User-Agent: Veltora", "-H", "Accept: application/vnd.github+json", &url])
+        .creation_flags(CREATE_NO_WINDOW)
         .output();
     let out = match out {
         Ok(o) => o,

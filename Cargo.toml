@@ -1,8 +1,8 @@
 [package]
 name = "veltora"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
-description = "Keeps wireless audio devices awake by sending inaudible ultrasonic pulses during silence"
+description = "Keeps audio devices (speakers, soundbars, headsets) awake by sending inaudible ultrasonic pulses during silence"
 authors = ["Burak Saglik <burkimen@users.noreply.github.com>"]
 license = "MIT"
 repository = "https://github.com/burkimen/veltora"
@@ -14,9 +14,12 @@ eframe = "0.38.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tray-icon = "0.28.0"
-windows-sys = { version = "0.101.0", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation"] }
+windows-sys = { version = "0.101.0", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Shell"] }
 
 [profile.release]
 opt-level = 2
 lto = "thin"
 strip = true
+
+[build-dependencies]
+winresource = "0.1.34"

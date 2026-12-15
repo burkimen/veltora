@@ -54,10 +54,10 @@ fn header(ui: &mut egui::Ui, app: &mut App, running: bool) {
                 let b = egui::Button::new(egui::RichText::new(i18n::t("btn.back")).size(13.0).color(pal.text))
                     .fill(pal.chip)
                     .corner_radius(8);
-                if ui.add(b).clicked() { app.view = View::Main; }
+                if ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { app.view = View::Main; }
             } else {
                 let b = egui::Button::new(egui::RichText::new("⚙").size(16.0).color(pal.muted)).frame(false);
-                if ui.add(b).on_hover_text(i18n::t("btn.settings")).clicked() {
+                if ui.add(b).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(i18n::t("btn.settings")).clicked() {
                     app.view = View::Settings;
                 }
             }
@@ -92,15 +92,23 @@ pub fn chip(ui: &mut egui::Ui, text: &str, ok: bool) {
 }
 
 pub fn paint_button(ui: &mut egui::Ui, label: &str, fill: egui::Color32, text: egui::Color32, height: f32, font: f32) -> bool {
-    let pal = theme::p();
     let w = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, height), egui::Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
     let hovered = resp.hovered();
-    let bg = if hovered { fill.gamma_multiply(1.18) } else { fill };
+    let pressed = resp.is_pointer_button_down_on();
     let r = egui::CornerRadius::same(10);
+    let bg = if pressed {
+        fill.gamma_multiply(0.85)
+    } else if hovered {
+        fill.linear_multiply(1.0).gamma_multiply(1.45).blend(egui::Color32::from_white_alpha(18))
+    } else {
+        fill
+    };
     ui.painter().rect_filled(rect, r, bg);
-    if hovered {
-        ui.painter().rect_stroke(rect, r, egui::Stroke::new(1.0, pal.border), egui::StrokeKind::Inside);
+    if hovered || pressed {
+        let edge = egui::Color32::from_white_alpha(if pressed { 60 } else { 110 });
+        ui.painter().rect_stroke(rect, r, egui::Stroke::new(1.2, edge), egui::StrokeKind::Inside);
     }
     ui.painter().text(
         rect.center(),

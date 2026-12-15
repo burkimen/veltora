@@ -1,6 +1,6 @@
 # Veltora
 
-**Veltora**, bilgisayarınız sessiz kaldığında uykuya geçen ya da kapanan kablosuz ses aygıtlarını (USB alıcılı kulaklık, hoparlör, soundbar) uyanık tutar.
+**Veltora**, bilgisayarınız sessiz kaldığında uykuya geçen ya da kapanan ses aygıtlarını (hoparlör, soundbar, kulaklık — AUX, USB ya da kablosuz, fark etmez) uyanık tutar.
 
 Sistem tepsisinde yaşayan küçük bir Windows uygulamasıdır. Ses çalarken hiçbir şey yapmaz; sessizlik belirlenen eşiği aştığında sanal ses mikserinin giriş hattına birkaç saniyelik, insan kulağının duyamadığı 22 kHz'lik bir tınlama bırakır. Mikser bunu etkin çıkışlara dağıtır ve bağlı aygıtların uyku sayaçları sıfırlanır.
 

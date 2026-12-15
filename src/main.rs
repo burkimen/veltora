@@ -18,6 +18,7 @@ pub const WINDOW_W: f32 = 380.0;
 pub const WINDOW_H: f32 = 640.0;
 
 fn main() -> eframe::Result {
+    platform::set_app_id();
     theme::init();
     i18n::init();
     let start_hidden = std::env::args().any(|a| a == "--hidden" || a == "--gizli");

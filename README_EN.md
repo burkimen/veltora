@@ -1,6 +1,6 @@
 # Veltora
 
-**Veltora** keeps wireless audio devices — USB-dongle headsets, speakers, soundbars — awake when your computer is quiet and they would otherwise fall asleep or power off.
+**Veltora** keeps your audio devices — speakers, soundbars, headsets, whether they are connected over AUX, USB or wirelessly — awake when your computer is quiet and they would otherwise fall asleep or power off.
 
 It is a small Windows tray application. It sends nothing while audio is playing; once silence passes the configured threshold, it drops a few seconds of an inaudible 22 kHz ultrasonic tone into the virtual audio mixer's input line. The mixer fans that out to its active outputs and the connected devices' sleep timers are reset.
 
