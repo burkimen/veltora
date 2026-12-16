@@ -7,9 +7,13 @@ fn main() {
     res.set_icon("assets/veltora.ico");
     res.set("FileDescription", "Veltora");
     res.set("ProductName", "Veltora");
+    res.set("CompanyName", "burkimen");
+    res.set("InternalName", "Veltora");
+    res.set("OriginalFilename", "Veltora.exe");
     res.set("FileVersion", env!("CARGO_PKG_VERSION"));
     res.set("ProductVersion", env!("CARGO_PKG_VERSION"));
-    res.set("OriginalFilename", "veltora.exe");
-    res.set("LegalCopyright", "MIT License - Burak Saglik (burkimen)");
+    res.set("LegalCopyright", "Copyright (c) 2026 Burak Saglik (burkimen) - MIT License");
+    res.set("LegalTrademarks", "Veltora");
+    res.set("Comments", "Keeps audio devices awake by sending inaudible ultrasonic pulses during silence");
     res.compile().expect("resource compile failed");
 }

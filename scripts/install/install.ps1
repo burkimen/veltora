@@ -7,7 +7,7 @@ $asset = $rel.assets | Where-Object { $_.name -like "*.exe" } | Select-Object -F
 if (-not $asset) { throw "No Windows release asset found." }
 $dir = Join-Path $env:LOCALAPPDATA "Programs\Veltora"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
-$exe = Join-Path $dir "veltora.exe"
+$exe = Join-Path $dir "Veltora.exe"
 Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $exe
 Write-Host "Installed $($rel.tag_name) to $exe"
-Write-Host "Run 'veltora.exe --hidden' for tray mode."
+Write-Host "Run 'Veltora.exe --hidden' for tray mode."
