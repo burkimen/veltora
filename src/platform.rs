@@ -15,7 +15,7 @@ mod api {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Foundation::HWND;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowW, SetForegroundWindow, ShowWindow, SW_HIDE, SW_SHOW,
+        FindWindowW, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_HIDE, SW_SHOW,
     };
 
     pub fn find(title: &str) -> isize {
@@ -35,6 +35,9 @@ mod api {
             unsafe { ShowWindow(h as HWND, SW_HIDE); }
         }
     }
+    pub fn visible(h: isize) -> bool {
+        h != 0 && unsafe { IsWindowVisible(h as HWND) != 0 }
+    }
 }
 
 /// Gives the process a stable identity so the taskbar shows "Veltora" with its own icon.
@@ -49,6 +52,12 @@ pub fn set_app_id() {
     let icon = format!("{},0", exe_path());
     let _ = Command::new("reg").args(["add", key, "/v", "IconResource", "/t", "REG_SZ", "/d", &icon, "/f"])
         .creation_flags(CREATE_NO_WINDOW).output();
+    // shell registration: friendly name for Open With / association queries
+    let app_key = format!(r"HKCU\Software\Classes\Applications\{APP_NAME}.exe");
+    let _ = Command::new("reg").args(["add", &app_key, "/v", "FriendlyAppName", "/t", "REG_SZ", "/d", APP_NAME, "/f"])
+        .creation_flags(CREATE_NO_WINDOW).output();
+    let _ = Command::new("reg").args(["add", &app_key, "/v", "DefaultIcon", "/t", "REG_SZ", "/d", &icon, "/f"])
+        .creation_flags(CREATE_NO_WINDOW).output();
 }
 
 pub fn reveal_settings_dir() {
@@ -61,6 +70,7 @@ pub fn reveal_settings_dir() {
 pub fn find_window() -> isize { api::find(APP_NAME) }
 pub fn show_window(h: isize) { api::show(h); }
 pub fn hide_window(h: isize) { api::hide(h); }
+pub fn is_visible(h: isize) -> bool { api::visible(h) }
 
 fn exe_path() -> String {
     std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default()

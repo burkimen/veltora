@@ -20,8 +20,7 @@ pub struct App {
     pub shared: Arc<Shared>,
     pub cfg: Settings,
     pub view: View,
-    pub start_hidden: bool,
-    pub hidden_once: bool,
+    pub auto_hide: u8,
     pub last_running: bool,
     pub autostart: bool,
     pub update_status: Option<update::Status>,
@@ -70,8 +69,7 @@ impl App {
             shared,
             cfg,
             view: View::Main,
-            start_hidden,
-            hidden_once: false,
+            auto_hide: if start_hidden { 12 } else { 0 },
             autostart: platform::autostart_enabled(),
             update_status: None,
             checking: false,
@@ -134,9 +132,12 @@ impl eframe::App for App {
             let h = platform::find_window();
             if h != 0 { platform::HWND.store(h, Ordering::SeqCst); }
         }
-        if self.start_hidden && !self.hidden_once && platform::HWND.load(Ordering::Relaxed) != 0 {
-            self.hidden_once = true;
-            platform::hide_window(platform::HWND.load(Ordering::Relaxed));
+        if self.auto_hide > 0 {
+            self.auto_hide -= 1;
+            let h = platform::HWND.load(Ordering::Relaxed);
+            if h != 0 && platform::is_visible(h) {
+                platform::hide_window(h);
+            }
         }
         if ctx.input(|i| i.viewport().close_requested()) {
             if !self.shared.quitting.load(Ordering::SeqCst) {

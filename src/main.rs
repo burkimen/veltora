@@ -39,6 +39,7 @@ fn main() -> eframe::Result {
             .with_resizable(false)
             .with_maximize_button(false)
             .with_fullscreen(false)
+            .with_visible(!start_hidden)
             .with_icon(Arc::new(eframe::egui::IconData {
                 rgba,
                 width: size,
